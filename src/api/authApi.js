@@ -15,7 +15,7 @@ export const verifyOtp = async (data) => {
 };
 
 export const updateUser = async (id, data) => {
-  const response = await API.put(`/user/update/${id}`, data);
+  const response = await API.put(`/users/update/${id}`, data);
   return response.data;
 };
 
