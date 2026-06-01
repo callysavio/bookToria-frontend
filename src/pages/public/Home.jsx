@@ -9,7 +9,7 @@ export default function Home() {
         const loadBlogs = async () => {
             try {
                 const res = await fetchBlogs();
-                setBlogs(res.data.data);
+                setBlogs(res.data || []);
             } catch (error) {
                 console.log(error);
             }
@@ -27,7 +27,7 @@ export default function Home() {
             <div className="grid md:grid-cols-3 gap-6">
                 {blogs.map((blog) => (
                     <div
-                        key={blog.id}
+                        key={blog._id || blog.id}
                         className="border rounded-lg p-4"
                     >
                         <h2 className="font-bold text-xl">
@@ -37,7 +37,7 @@ export default function Home() {
                         <p>{blog.category}</p>
 
                         <Link
-                            to={`/blog/${blog.id}`}
+                            to={`/blog/${blog._id || blog.id}`}
                             className="text-blue-600"
                         >
                             Read More

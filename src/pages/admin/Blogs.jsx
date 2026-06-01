@@ -3,13 +3,15 @@ import {
     fetchBlogs,
     deleteBlog,
 } from "../../api/blogApi";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
 
 export default function Blogs() {
     const [blogs, setBlogs] = useState([]);
 
     const loadBlogs = async () => {
         const res = await fetchBlogs();
-        setBlogs(res.data.data);
+        setBlogs(res.data || []);
     };
 
     useEffect(() => {
@@ -17,7 +19,7 @@ export default function Blogs() {
 
         (async () => {
             const res = await fetchBlogs();
-            if (mounted) setBlogs(res.data.data);
+            if (mounted) setBlogs(res.data || []);
         })();
 
         return () => {
@@ -26,9 +28,18 @@ export default function Blogs() {
     }, []);
 
     const removeBlog = async (id) => {
-        await deleteBlog(id);
-
-        loadBlogs();
+        try {
+            const response = await deleteBlog(id);
+            toast.success(response.message || "Blog deleted");
+            loadBlogs();
+        } catch (error) {
+            console.log(error);
+            toast.error(
+                error?.response?.data
+                    ?.message ||
+                "Could not delete blog"
+            );
+        }
     };
 
     return (
@@ -37,24 +48,48 @@ export default function Blogs() {
                 Manage Blogs
             </h1>
 
+            <Link
+                to="/admin/create-blog"
+                className="btn btn-primary mb-6"
+            >
+                Create Blog
+            </Link>
+
             <div className="space-y-4">
                 {blogs.map((blog) => (
                     <div
-                        key={blog.id}
-                        className="border p-4 rounded flex justify-between"
+                        key={blog._id || blog.id}
+                        className="border p-4 rounded flex justify-between gap-4"
                     >
-                        <h2>{blog.title}</h2>
+                        <div>
+                            <h2 className="font-semibold">{blog.title}</h2>
+                            <p className="text-sm text-slate-500">
+                                {blog.category} - {blog.status}
+                            </p>
+                        </div>
 
-                        <button
-                            onClick={() =>
-                                removeBlog(blog.id)
-                            }
-                            className="bg-red-500 text-white px-4 py-2 rounded"
-                        >
-                            Delete
-                        </button>
+                        <div className="flex gap-2">
+                            <Link
+                                to={`/admin/blogs/${blog._id || blog.id}`}
+                                className="btn btn-secondary"
+                            >
+                                View
+                            </Link>
+                            <button
+                                onClick={() =>
+                                    removeBlog(blog._id || blog.id)
+                                }
+                                className="btn btn-danger"
+                            >
+                                Delete
+                            </button>
+                        </div>
                     </div>
                 ))}
+
+                {!blogs.length && (
+                    <p className="text-slate-500">No blogs found.</p>
+                )}
             </div>
         </div>
     );

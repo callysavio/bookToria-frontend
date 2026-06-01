@@ -68,6 +68,15 @@ export default function Register() {
             return false;
         }
 
+        if (
+            formData.username.length < 6
+        ) {
+            toast.error(
+                "Username must be at least 6 characters"
+            );
+            return false;
+        }
+
         return true;
     };
 
@@ -99,6 +108,8 @@ export default function Register() {
         } catch (error) {
             console.log(error);
             toast.error(
+                error?.response?.data
+                    ?.errors?.join(", ") ||
                 error?.response?.data
                     ?.message ||
                 "Registration failed"

@@ -10,6 +10,9 @@ import VerifyOtp from "./pages/auth/VerifyOtp";
 import Dashboard from "./pages/admin/Dashboard";
 import CreateBlog from "./pages/admin/CreateBlog";
 import Blogs from "./pages/admin/Blogs";
+import AdminBlogDetails from "./pages/admin/BlogDetails";
+import Analytics from "./pages/admin/Analytics";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
@@ -21,9 +24,46 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/verify-otp" element={<VerifyOtp />} />
 
-      <Route path="/admin" element={<Dashboard />} />
-      <Route path="/admin/blogs" element={<Blogs />} />
-      <Route path="/admin/create-blog" element={<CreateBlog />} />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/blogs"
+        element={
+          <ProtectedRoute>
+            <Blogs />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/blogs/:id"
+        element={
+          <ProtectedRoute>
+            <AdminBlogDetails />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/create-blog"
+        element={
+          <ProtectedRoute>
+            <CreateBlog />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/analytics"
+        element={
+          <ProtectedRoute>
+            <Analytics />
+          </ProtectedRoute>
+        }
+      />
 
     </Routes>
   );

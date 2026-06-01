@@ -13,7 +13,7 @@ export default function BlogDetails() {
         const loadBlog = async () => {
             const res = await fetchBlogDetails(id);
             if (isMounted) {
-                setBlog(res.data.data);
+                setBlog(res.data);
             }
         };
 
@@ -29,8 +29,8 @@ export default function BlogDetails() {
     return (
         <div className="container mx-auto p-5">
             <img
-                src={blog.blogImage}
-                alt=""
+                src={blog.blogImage || blog.image}
+                alt={blog.title}
                 className="w-full h-96 object-cover rounded"
             />
 
