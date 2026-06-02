@@ -50,9 +50,9 @@ const BlogDetails = () => {
                 </span>
             </div>
 
-            {blog.blogImage && (
+            {(blog.blogImage || blog.image) && (
                 <img
-                    src={blog.blogImage}
+                    src={blog.blogImage || blog.image}
                     alt={blog.title}
                     className="rounded-2xl mb-8"
                 />

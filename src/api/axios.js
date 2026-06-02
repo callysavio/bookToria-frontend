@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "http://localhost:5001",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:4004",
   withCredentials: false, // keep false unless you're using cookies
 });
 

@@ -92,7 +92,7 @@ export default function Home() {
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
                     {filteredBlogs.map((blog) => (
                         <div
-                            key={blog.id}
+                            key={blog._id || blog.id}
                             className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition duration-300"
                         >
 
@@ -106,11 +106,11 @@ export default function Home() {
                                 </h2>
 
                                 <p className="text-sm text-slate-500">
-                                    {new Date(blog.date).toLocaleDateString()}
+                                    {new Date(blog.createdAt || blog.updatedAt).toLocaleDateString()}
                                 </p>
 
                                 <Link
-                                    to={`/blog/${blog.id}`}
+                                    to={`/blog/${blog._id || blog.id}`}
                                     className="inline-block mt-2 text-blue-600 font-medium hover:underline"
                                 >
                                     Read article →

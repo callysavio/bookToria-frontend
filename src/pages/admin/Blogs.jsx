@@ -44,7 +44,7 @@ const Blogs = () => {
             toast.success(res.data.message);
 
             setBlogs((prev) =>
-                prev.filter((blog) => blog.id !== id)
+                prev.filter((blog) => (blog._id || blog.id) !== id)
             );
         } catch (error) {
             toast.error(
@@ -84,7 +84,7 @@ const Blogs = () => {
 
                     <tbody>
                         {blogs.map((blog, index) => (
-                            <tr key={blog.id}>
+                            <tr key={blog._id || blog.id}>
                                 <td>{index + 1}</td>
                                 <td>{blog.title}</td>
 
@@ -92,13 +92,13 @@ const Blogs = () => {
 
                                 <td>
                                     {new Date(
-                                        blog.date
+                                        blog.createdAt || blog.updatedAt
                                     ).toLocaleDateString()}
                                 </td>
 
                                 <td className="flex gap-3">
                                     <Link
-                                        to={`/admin/blog/${blog.id}`}
+                                        to={`/admin/blog/${blog._id || blog.id}`}
                                         className="btn btn-primary"
                                     >
                                         View
@@ -106,7 +106,7 @@ const Blogs = () => {
 
                                     <button
                                         onClick={() =>
-                                            handleDelete(blog.id)
+                                            handleDelete(blog._id || blog.id)
                                         }
                                         className="btn btn-danger"
                                     >
