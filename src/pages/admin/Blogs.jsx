@@ -3,49 +3,64 @@ import {
     fetchBlogs,
     deleteBlog,
 } from "../../api/blogApi";
-import { Link } from "react-router-dom";
+
 import { toast } from "react-toastify";
+import { Link } from "react-router-dom";
 
-export default function Blogs() {
+const Blogs = () => {
     const [blogs, setBlogs] = useState([]);
-
-    const loadBlogs = async () => {
-        const res = await fetchBlogs();
-        setBlogs(res.data || []);
-    };
+    const [loading, setLoading] =
+        useState(true);
 
     useEffect(() => {
-        let mounted = true;
+        const fetchData = async () => {
+            try {
+                const res = await fetchBlogs();
 
-        (async () => {
-            const res = await fetchBlogs();
-            if (mounted) setBlogs(res.data || []);
-        })();
-
-        return () => {
-            mounted = false;
+                setBlogs(res.data.data);
+            } catch (error) {
+                toast.error(
+                    error.response?.data?.message
+                );
+            } finally {
+                setLoading(false);
+            }
         };
+
+        fetchData();
     }, []);
 
-    const removeBlog = async (id) => {
+    const handleDelete = async (id) => {
+        const confirmDelete =
+            window.confirm(
+                "Delete this blog post?"
+            );
+
+        if (!confirmDelete) return;
+
         try {
-            const response = await deleteBlog(id);
-            toast.success(response.message || "Blog deleted");
-            loadBlogs();
+            const res = await deleteBlog(id);
+
+            toast.success(res.data.message);
+
+            setBlogs((prev) =>
+                prev.filter((blog) => blog.id !== id)
+            );
         } catch (error) {
-            console.log(error);
             toast.error(
-                error?.response?.data
-                    ?.message ||
-                "Could not delete blog"
+                error.response?.data?.message
             );
         }
     };
 
+    if (loading) {
+        return <p>Loading...</p>;
+    }
+
     return (
-        <div className="p-6">
-            <h1 className="text-3xl font-bold mb-5">
-                Manage Blogs
+        <div>
+            <h1 className="dashboard-title">
+                Blogs
             </h1>
 
             <Link
@@ -55,42 +70,56 @@ export default function Blogs() {
                 Create Blog
             </Link>
 
-            <div className="space-y-4">
-                {blogs.map((blog) => (
-                    <div
-                        key={blog._id || blog.id}
-                        className="border p-4 rounded flex justify-between gap-4"
-                    >
-                        <div>
-                            <h2 className="font-semibold">{blog.title}</h2>
-                            <p className="text-sm text-slate-500">
-                                {blog.category} - {blog.status}
-                            </p>
-                        </div>
+            <div className="table-container">
+                <table className="table">
+                    <thead>
+                        <tr>
+                            <th>S/N</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
 
-                        <div className="flex gap-2">
-                            <Link
-                                to={`/admin/blogs/${blog._id || blog.id}`}
-                                className="btn btn-secondary"
-                            >
-                                View
-                            </Link>
-                            <button
-                                onClick={() =>
-                                    removeBlog(blog._id || blog.id)
-                                }
-                                className="btn btn-danger"
-                            >
-                                Delete
-                            </button>
-                        </div>
-                    </div>
-                ))}
+                    <tbody>
+                        {blogs.map((blog, index) => (
+                            <tr key={blog.id}>
+                                <td>{index + 1}</td>
+                                <td>{blog.title}</td>
 
-                {!blogs.length && (
-                    <p className="text-slate-500">No blogs found.</p>
-                )}
+                                <td>{blog.category}</td>
+
+                                <td>
+                                    {new Date(
+                                        blog.date
+                                    ).toLocaleDateString()}
+                                </td>
+
+                                <td className="flex gap-3">
+                                    <Link
+                                        to={`/admin/blog/${blog.id}`}
+                                        className="btn btn-primary"
+                                    >
+                                        View
+                                    </Link>
+
+                                    <button
+                                        onClick={() =>
+                                            handleDelete(blog.id)
+                                        }
+                                        className="btn btn-danger"
+                                    >
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
             </div>
         </div>
     );
-}
+};
+
+export default Blogs;

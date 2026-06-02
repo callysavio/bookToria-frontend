@@ -1,51 +1,58 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { verifyOtp } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { verifyOtp } from "../../api/authApi";
 
 function VerifyOtp() {
     const navigate = useNavigate();
-    const [otp, setOtp] = useState("");
     const [loading, setLoading] = useState(false);
-    const email = localStorage.getItem("email") || "";
+    const [otp, setOtp] = useState("");
 
-    const handleSubmit = async (event) => {
-        event.preventDefault();
+    const email = sessionStorage.getItem("otp_email");
 
+    useEffect(() => {
         if (!email) {
-            toast.error("Login again before verifying OTP");
+            toast.error("Session expired. Please login again.");
             navigate("/login");
-            return;
         }
+    }, [email, navigate]);
 
-        if (!otp.trim()) {
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        if (!otp) {
             toast.error("OTP is required");
             return;
         }
 
         try {
             setLoading(true);
-            const response = await verifyOtp({
-                email,
-                otp: otp.trim(),
-            });
-            const token = response?.data?.accessToken;
 
-            if (!token) {
-                toast.error("OTP verified, but no token was returned");
-                return;
+            // This returns response.data directly because of your authApi instance setup
+            const res = await verifyOtp({
+                email,
+                otp,
+            });
+
+            const token = res?.data?.accessToken;
+
+            if (token) {
+                localStorage.setItem("token", token);
+                sessionStorage.removeItem("otp_email");
+                toast.success("Login successful!");
+
+                setTimeout(() => {
+                    navigate("/admin");
+                }, 1500);
+            } else {
+                throw new Error("Token missing from server response");
             }
 
-            localStorage.setItem("token", token);
-            toast.success(response.message || "OTP verified");
-            navigate("/admin");
         } catch (error) {
-            console.log(error);
+            console.error("Verification Error:", error);
             toast.error(
-                error?.response?.data
-                    ?.message ||
-                "OTP verification failed"
+                error.response?.data?.message ||
+                "Invalid OTP"
             );
         } finally {
             setLoading(false);
@@ -53,39 +60,36 @@ function VerifyOtp() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
+        <div className="min-h-screen flex items-center justify-center bg-slate-50">
             <form
                 onSubmit={handleSubmit}
-                className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"
+                className="bg-white p-8 rounded-2xl shadow-md w-full max-w-md space-y-5"
             >
-                <h1 className="text-3xl font-bold mb-2">Verify OTP</h1>
-                <p className="text-slate-500 mb-6">
-                    Enter the code sent to {email || "your email"}.
-                </p>
-
-                <div className="mb-5">
-                    <label htmlFor="otp" className="block text-sm font-medium text-gray-700">
-                        Enter OTP
-                    </label>
-                    <input
-                        type="text"
-                        id="otp"
-                        name="otp"
-                        value={otp}
-                        onChange={(event) => setOtp(event.target.value)}
-                        className="input mt-1"
-                    />
+                <div>
+                    <h2 className="text-2xl font-bold">Verify OTP</h2>
+                    <p className="text-sm text-slate-500">
+                        Enter the code sent to your email
+                    </p>
                 </div>
 
+                <input
+                    type="text"
+                    maxLength={6} // Optional safeguard matching your generated OTP length
+                    placeholder="Enter OTP"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.trim())}
+                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-center tracking-widest text-lg font-semibold"
+                />
+
                 <button
-                    className="btn btn-primary w-full"
                     disabled={loading}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl transition duration-200 disabled:bg-blue-400"
                 >
                     {loading ? "Verifying..." : "Verify OTP"}
                 </button>
             </form>
         </div>
-    )
+    );
 }
 
-export default VerifyOtp
+export default VerifyOtp;

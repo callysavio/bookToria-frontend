@@ -1,77 +1,78 @@
-
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
 import { createBlog } from "../../api/blogApi";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 
-const categories = [
-    "general",
-    "food",
-    "travel",
-    "technology",
-    "lifestyle",
-    "education",
-];
-
-function CreateBlog() {
+const CreateBlog = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
+
     const [formData, setFormData] = useState({
         title: "",
         content: "",
-        category: "general",
-        status: "published",
+        category: "technology",
         tags: "",
+        blogImage: null,
     });
-    const [blogImage, setBlogImage] = useState(null);
 
-    const handleChange = (event) => {
-        setFormData({
-            ...formData,
-            [event.target.name]: event.target.value,
-        });
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+
+        setFormData((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
     };
 
-    const handleSubmit = async (event) => {
-        event.preventDefault();
+    const handleSubmit = async (e) => {
+        e.preventDefault();
 
-        if (!formData.title.trim()) {
-            toast.error("Title is required");
+        // Validation
+        if (!formData.title.trim() || !formData.content.trim()) {
+            toast.error("Title and Content are required fields.");
             return;
         }
 
-        if (!formData.content.trim()) {
-            toast.error("Content is required");
+        // ✅ ONLY CHECK TOKEN (NO USER OBJECT)
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            toast.error("Session expired. Please log in again.");
+            navigate("/login");
             return;
         }
 
         try {
             setLoading(true);
 
-            const payload = new FormData();
-            payload.append("title", formData.title);
-            payload.append("content", formData.content);
-            payload.append("category", formData.category);
-            payload.append("status", formData.status);
-            payload.append("isPublished", String(formData.status === "published"));
+            const data = new FormData();
 
-            if (formData.tags.trim()) {
-                payload.append("tags", formData.tags);
+            // Append blog fields
+            data.append("title", formData.title);
+            data.append("content", formData.content);
+            data.append("category", formData.category);
+            data.append("tags", formData.tags);
+
+            // Only append image if exists
+            if (formData.blogImage) {
+                data.append("blogImage", formData.blogImage);
             }
 
-            if (blogImage) {
-                payload.append("blogImage", blogImage);
-            }
 
-            const response = await createBlog(payload);
-            toast.success(response.message || "Blog created");
+            const res = await createBlog(data);
+
+            toast.success(
+                res?.data?.message ||
+                "Blog post created successfully!"
+            );
+
             navigate("/admin/blogs");
         } catch (error) {
-            console.log(error);
+            console.error("Create Blog Error:", error);
+
             toast.error(
-                error?.response?.data
-                    ?.message ||
-                "Could not create blog"
+                error.response?.data?.message ||
+                "Failed to create blog post."
             );
         } finally {
             setLoading(false);
@@ -79,91 +80,122 @@ function CreateBlog() {
     };
 
     return (
-        <div className="p-6">
-            <h1 className="text-3xl font-bold mb-5">Create New Blog</h1>
+        <div className="max-w-4xl mx-auto p-6">
+            <h1 className="text-3xl font-bold mb-6">
+                Create Blog
+            </h1>
 
             <form
                 onSubmit={handleSubmit}
-                className="max-w-2xl bg-white border border-slate-200 rounded-2xl p-5 space-y-5"
+                className="bg-white p-8 rounded-2xl shadow-md space-y-5"
             >
+                {/* Title */}
                 <div>
-                    <label className="block mb-2 font-medium">Title</label>
+                    <label className="block mb-1 font-medium">
+                        Blog Title
+                    </label>
+
                     <input
-                        className="input"
+                        className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                         name="title"
+                        placeholder="Enter catchy blog title"
                         value={formData.title}
                         onChange={handleChange}
                     />
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                        <label className="block mb-2 font-medium">Category</label>
-                        <select
-                            className="select"
-                            name="category"
-                            value={formData.category}
-                            onChange={handleChange}
-                        >
-                            {categories.map((category) => (
-                                <option key={category} value={category}>
-                                    {category}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                {/* Category */}
+                <div>
+                    <label className="block mb-1 font-medium">
+                        Category
+                    </label>
 
-                    <div>
-                        <label className="block mb-2 font-medium">Status</label>
-                        <select
-                            className="select"
-                            name="status"
-                            value={formData.status}
-                            onChange={handleChange}
-                        >
-                            <option value="published">published</option>
-                            <option value="draft">draft</option>
-                        </select>
-                    </div>
+                    <select
+                        className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        name="category"
+                        value={formData.category}
+                        onChange={handleChange}
+                    >
+                        <option value="technology">
+                            Technology
+                        </option>
+                        <option value="lifestyle">
+                            Lifestyle
+                        </option>
+                        <option value="travel">
+                            Travel
+                        </option>
+                        <option value="food">
+                            Food
+                        </option>
+                        <option value="education">
+                            Education
+                        </option>
+                    </select>
                 </div>
 
+                {/* Tags */}
                 <div>
-                    <label className="block mb-2 font-medium">Tags</label>
+                    <label className="block mb-1 font-medium">
+                        Tags (Comma-separated)
+                    </label>
+
                     <input
-                        className="input"
+                        className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                         name="tags"
+                        placeholder="e.g. react, nodejs, webdev"
                         value={formData.tags}
                         onChange={handleChange}
-                        placeholder="news, books, reading"
                     />
                 </div>
 
+                {/* Content */}
                 <div>
-                    <label className="block mb-2 font-medium">Cover Image</label>
-                    <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(event) => setBlogImage(event.target.files?.[0] || null)}
-                        className="input"
-                    />
-                </div>
+                    <label className="block mb-1 font-medium">
+                        Content Body
+                    </label>
 
-                <div>
-                    <label className="block mb-2 font-medium">Content</label>
                     <textarea
-                        className="textarea min-h-60"
+                        rows={10}
                         name="content"
+                        className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Write your blog post content here..."
                         value={formData.content}
                         onChange={handleChange}
                     />
                 </div>
 
-                <button className="btn btn-primary" disabled={loading}>
-                    {loading ? "Creating..." : "Create Blog"}
+                {/* Image */}
+                <div>
+                    <label className="block mb-1 font-medium">
+                        Cover Image
+                    </label>
+
+                    <input
+                        type="file"
+                        accept="image/*"
+                        className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                        onChange={(e) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                blogImage: e.target.files[0],
+                            }))
+                        }
+                    />
+                </div>
+
+                {/* Submit */}
+                <button
+                    disabled={loading}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl transition disabled:bg-blue-400"
+                >
+                    {loading
+                        ? "Creating..."
+                        : "Create Blog"}
                 </button>
             </form>
         </div>
-    )
-}
+    );
+};
 
-export default CreateBlog
+export default CreateBlog;

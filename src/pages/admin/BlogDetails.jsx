@@ -1,68 +1,68 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { fetchBlogDetails } from "../../api/blogApi";
+import { toast } from "react-toastify";
 
-function BlogDetails() {
+const BlogDetails = () => {
     const { id } = useParams();
+
     const [blog, setBlog] = useState(null);
-    const [error, setError] = useState("");
+
+    const [loading, setLoading] =
+        useState(true);
 
     useEffect(() => {
-        let mounted = true;
-
-        const loadBlog = async () => {
+        const getBlog = async () => {
             try {
-                const response = await fetchBlogDetails(id);
-                if (mounted) {
-                    setBlog(response.data);
-                }
-            } catch (err) {
-                console.log(err);
-                if (mounted) {
-                    setError(
-                        err?.response?.data?.message ||
-                        "Could not load blog"
-                    );
-                }
+                const res =
+                    await fetchBlogDetails(id);
+
+                setBlog(res.data.data);
+            } catch (error) {
+                toast.error(
+                    error.response?.data?.message
+                );
+            } finally {
+                setLoading(false);
             }
         };
 
-        loadBlog();
-
-        return () => {
-            mounted = false;
-        };
+        getBlog();
     }, [id]);
 
-    if (error) {
-        return <p className="p-6 text-red-600">{error}</p>;
-    }
+    if (loading)
+        return <p>Loading...</p>;
 
-    if (!blog) {
-        return <p className="p-6 text-slate-500">Loading blog...</p>;
-    }
+    if (!blog)
+        return (
+            <p>Blog could not be loaded</p>
+        );
 
     return (
-        <div className="p-6 max-w-4xl">
-            <Link to="/admin/blogs" className="text-blue-600">
-                Back to blogs
-            </Link>
+        <div className="max-w-5xl">
+            <h1 className="text-4xl font-bold mb-4">
+                {blog.title}
+            </h1>
 
-            <img
-                src={blog.blogImage || blog.image}
-                alt={blog.title}
-                className="w-full h-80 object-cover rounded-2xl mt-4"
-            />
+            <div className="flex gap-4 mb-6">
+                <span className="bg-blue-100 text-blue-600 px-4 py-1 rounded-full">
+                    {blog.category}
+                </span>
+            </div>
 
-            <h1 className="text-3xl font-bold mt-6">{blog.title}</h1>
-            <p className="text-slate-500 mt-2">
-                {blog.category} - {blog.status}
-            </p>
-            <article className="blog-content mt-6 whitespace-pre-wrap">
+            {blog.blogImage && (
+                <img
+                    src={blog.blogImage}
+                    alt={blog.title}
+                    className="rounded-2xl mb-8"
+                />
+            )}
+
+            <div className="blog-content">
                 {blog.content}
-            </article>
+            </div>
         </div>
     );
-}
+};
 
 export default BlogDetails;
